@@ -429,6 +429,16 @@ export default {
         return jsonResponse(env, request, scans, 200)
       }
 
+      if (url.pathname === '/api/remote-scans' && request.method === 'GET') {
+        if (!renderUrl) {
+          return jsonResponse(env, request, { detail: 'RENDER_API_URL is not configured in Workers variables' }, 503)
+        }
+        const missing = requireSecrets(env, ['RENDER_API_KEY'])
+        if (missing) return jsonResponse(env, request, missing, 503)
+        const res = await upstreamJson(`${renderUrl}/remote-scans?limit=1000`, { headers: { 'X-API-Key': renderKey, Accept: 'application/json' } }, 15000)
+        return jsonResponse(env, request, res.body, res.status)
+      }
+
       if (url.pathname === '/api/scan' && request.method === 'POST') {
         let body
         try { body = await request.json() } catch { return jsonResponse(env, request, { detail: 'Invalid JSON body' }, 400) }
